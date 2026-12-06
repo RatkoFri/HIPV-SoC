@@ -59,18 +59,17 @@ module obi_xbar #(parameter NUM_MASTERS = hipv_soc_pkg::NUM_MASTERS,
 
   localparam int unsigned SEL_W = (NUM_SLAVES > 1) ? $clog2(NUM_SLAVES) : 1;
 
-  logic [NUM_SLAVES-1:0]   SlaveSel[NUM_MASTERS];   // one-hot, per master
-  logic [NUM_MASTERS-1:0]  DecErr;
-  logic [NUM_MASTERS-1:0]  SlaveReqM[NUM_SLAVES];   // requests per slave
-  logic [NUM_MASTERS-1:0]  GrantM[NUM_SLAVES];      // one-hot grant per slave
-  logic [NUM_SLAVES-1:0]   SlaveBusy;
-  logic [NUM_MASTERS-1:0]  NormalGnt, ErrGnt, ErrPend;
-  logic [SEL_W-1:0]        PendSlave[NUM_MASTERS];
-  logic [NUM_MASTERS-1:0]  PendValid;
+  
+
+
 
   // ---------------------------------------------------------------
   // address decode, one decoder per master
   // ---------------------------------------------------------------
+
+  logic [NUM_SLAVES-1:0]   SlaveSel[NUM_MASTERS];   // one-hot, per master
+  logic [NUM_MASTERS-1:0]  DecErr;
+
   genvar m, s;
   generate
     for (m = 0; m < NUM_MASTERS; m++) begin : gen_decode
@@ -82,6 +81,11 @@ module obi_xbar #(parameter NUM_MASTERS = hipv_soc_pkg::NUM_MASTERS,
   // ---------------------------------------------------------------
   // per-slave arbitration and request muxing
   // ---------------------------------------------------------------
+
+  logic [NUM_MASTERS-1:0]  SlaveReqM[NUM_SLAVES];   // requests per slave
+  logic [NUM_MASTERS-1:0]  GrantM[NUM_SLAVES];      // one-hot grant per slave
+  logic [NUM_SLAVES-1:0]   SlaveBusy;
+
   generate
     for (s = 0; s < NUM_SLAVES; s++) begin : gen_slave
       // which masters are asking for this slave
@@ -122,6 +126,9 @@ module obi_xbar #(parameter NUM_MASTERS = hipv_soc_pkg::NUM_MASTERS,
   // ---------------------------------------------------------------
   // grants back to the masters
   // ---------------------------------------------------------------
+
+  logic [NUM_MASTERS-1:0]  NormalGnt, ErrGnt, ErrPend;
+
   always_comb begin
     NormalGnt = '0;
     for (int i = 0; i < NUM_MASTERS; i++)
@@ -140,6 +147,10 @@ module obi_xbar #(parameter NUM_MASTERS = hipv_soc_pkg::NUM_MASTERS,
   // ---------------------------------------------------------------
   // response routing: remember which slave owes each master an answer
   // ---------------------------------------------------------------
+
+  logic [SEL_W-1:0]        PendSlave[NUM_MASTERS];
+  logic [NUM_MASTERS-1:0]  PendValid;
+  
   generate
     for (m = 0; m < NUM_MASTERS; m++) begin : gen_response
       always_ff @(posedge clk)
