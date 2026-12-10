@@ -108,11 +108,12 @@ async def test_timing(dut):
     await start(dut)
     _, lat = await access(dut, B, 0x30)
     assert lat == 1, f"read latency {lat} cycles"
-    _, lat = await access(dut, B, 0x30, write=True, wdata=0x1)
+    _, lat = await access(dut, B, 0x30, write=True, wdata=0xFF00FF00, be=0xF)
     assert lat == 1, f"word write latency {lat} cycles"
     _, lat = await access(dut, B, 0x30, write=True, wdata=0x2, be=0x1)
     assert lat == 2, f"sub-word write latency {lat} cycles (expect RMW)"
-
+    # wait a cycle for the RMW to complete before reading back
+    await FallingEdge(dut.clk)    
 
 # --- byte enables (read-modify-write) ---------------------------------
 

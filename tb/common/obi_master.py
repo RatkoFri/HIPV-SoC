@@ -7,50 +7,60 @@
 from cocotb.triggers import RisingEdge, FallingEdge, Timer
 
 
+async def _request(dut, timeout):
+    """Hold Req until exactly one rising edge sees Req & Gnt, then drop it.
+
+    OBI accepts a request on every rising edge where Req & Gnt are both
+    high, so Req must go low right after the first accepting edge, or the
+    slave takes the same request again. Gnt is sampled in the low clock
+    phase, after the request has settled; it is the value the slave
+    presents at the next rising edge.
+    """
+    dut.ObiReq.value = 1
+    for _ in range(timeout):
+        if dut.clk.value:                   # high phase: wait for the low one
+            await FallingEdge(dut.clk)
+        await Timer(1, unit="ns")
+        gnt = bool(dut.ObiGnt.value)
+        await RisingEdge(dut.clk)
+        if gnt:                             # accepted on this edge
+            dut.ObiReq.value = 0
+            return True
+    dut.ObiReq.value = 0
+    return False
+
+
+async def _response(dut, timeout):
+    """Wait for the Rvalid that belongs to the request just accepted."""
+    for _ in range(timeout):
+        await FallingEdge(dut.clk)
+        await Timer(1, unit="ns")
+        if dut.ObiRvalid.value:
+            return True
+    return False
+
+
 async def obi_write(dut, addr, data, be=0xF, timeout=20):
     dut.ObiAddr.value = addr
     dut.ObiWe.value = 1
     dut.ObiBe.value = be
     dut.ObiWdata.value = data
-    dut.ObiReq.value = 1
-    for _ in range(timeout):
-        await FallingEdge(dut.clk)
-        await Timer(1, unit="ns")
-        if dut.ObiGnt.value:
-            break
-    else:
+    if not await _request(dut, timeout):
         raise AssertionError(f"no grant for write {hex(addr)}")
-    await RisingEdge(dut.clk)
-    dut.ObiReq.value = 0
     dut.ObiWe.value = 0
-    for _ in range(timeout):
-        await FallingEdge(dut.clk)
-        await Timer(1, unit="ns")
-        if dut.ObiRvalid.value:
-            return
-    raise AssertionError(f"no response for write {hex(addr)}")
+    if not await _response(dut, timeout):
+        raise AssertionError(f"no response for write {hex(addr)}")
 
 
 async def obi_read(dut, addr, timeout=20):
     dut.ObiAddr.value = addr
     dut.ObiWe.value = 0
     dut.ObiBe.value = 0xF
-    dut.ObiReq.value = 1
-    for _ in range(timeout):
-        await FallingEdge(dut.clk)
-        await Timer(1, unit="ns")
-        if dut.ObiGnt.value:
-            break
-    else:
+    if not await _request(dut, timeout):
         raise AssertionError(f"no grant for read {hex(addr)}")
-    await RisingEdge(dut.clk)
-    dut.ObiReq.value = 0
-    for _ in range(timeout):
-        await FallingEdge(dut.clk)
-        await Timer(1, unit="ns")
-        if dut.ObiRvalid.value:
-            return int(dut.ObiRdata.value)
-    raise AssertionError(f"no response for read {hex(addr)}")
+    if not await _response(dut, timeout):
+        raise AssertionError(f"no response for read {hex(addr)}")
+    return int(dut.ObiRdata.value)
 
 
 async def obi_check_protocol(dut, addr, n=3):

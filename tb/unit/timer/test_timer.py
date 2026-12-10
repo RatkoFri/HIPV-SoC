@@ -25,6 +25,12 @@ async def start(dut):
     await FallingEdge(dut.clk)
 
 
+async def idle(dut, cycles=5):
+    """Leave the bus idle for a few cycles between transactions."""
+    for _ in range(cycles):
+        await FallingEdge(dut.clk)
+
+
 async def count64(dut):
     """Read the 64-bit counter (low word first)."""
     lo = await obi_read(dut, COUNT_LO)
@@ -37,10 +43,15 @@ async def test_registers(dut):
     """CONF and the compare registers read back what was written."""
     await start(dut)
     await obi_write(dut, CMP_LO, 0x1234_5678)
+    await idle(dut)
     await obi_write(dut, CMP_HI, 0x9ABC_DEF0)
+    await idle(dut)
     assert await obi_read(dut, CMP_LO) == 0x1234_5678
+    await idle(dut)
     assert await obi_read(dut, CMP_HI) == 0x9ABC_DEF0
+    await idle(dut)
     await obi_write(dut, CONF, ENABLE)
+    await idle(dut)
     assert await obi_read(dut, CONF) == ENABLE
 
 
@@ -65,11 +76,13 @@ async def test_counts_when_enabled(dut):
     await ClockCycles(dut.clk, 10)
     b = await count64(dut)
     assert b > a, f"counter did not advance: {a} -> {b}"
+    await idle(dut)
 
     # the increment matches the elapsed cycles between two reads
     t0 = cocotb.utils.get_sim_time("ns")
     c = await count64(dut)
     t1 = cocotb.utils.get_sim_time("ns")
+    await idle(dut)
     d = await count64(dut)
     elapsed = round((cocotb.utils.get_sim_time("ns") - t1) / 10)
     delta = d - c
