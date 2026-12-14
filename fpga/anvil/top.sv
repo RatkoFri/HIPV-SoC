@@ -35,6 +35,8 @@ module top #(parameter RAM_ADDR_WIDTH = 14,          // 2^14 words = 64 KiB
             output logic       led_timer,    // timer compare match
             output logic [7:0] an,           // display digit select, active low
             output logic [6:0] seg);         // display segments, active low
+           // HW2 Task 2: the accelerometer pins acl_sclk, acl_mosi,
+           // acl_miso and acl_csn (the testbenches use these names).
 
   // ---------------------------------------------------------------
   // SoC clock
@@ -105,5 +107,6 @@ module top #(parameter RAM_ADDR_WIDTH = 14,          // 2^14 words = 64 KiB
         .GpioIn(sw), .GpioOut(led),
         .TimerOverflow(led_timer),
         .SegAnode(an), .SegCathode(seg));
+  // HW2 Task 2: connect the SPI pins of the SoC to the board pins.
 
 endmodule

@@ -20,6 +20,7 @@ void uart_init(uint32_t baud)
 
 void uart_putc(char c)
 {
+    /* HW2 Task 1: with the TX FIFO, wait only while it is full. */
     while (!(UART_STATUS & UART_STATUS_TX_EMPTY))
         ;                       /* wait for the transmit buffer */
     UART_TX = (uint8_t)c;
@@ -41,6 +42,31 @@ char uart_getc(void)
     while (!uart_rx_ready())
         ;
     return (char)(UART_RX & 0xFFu);
+}
+
+/* ------------------------------------------------------------------ */
+/* SPI master                                                          */
+/* ------------------------------------------------------------------ */
+
+/* HW2 Task 2: set DIV for an SCLK of sclk_hz (never faster), and
+ * deselect the slave. */
+void spi_init(uint32_t sclk_hz)
+{
+    (void)sclk_hz;
+}
+
+/* HW2 Task 2: select (CSN low) or deselect the slave. */
+void spi_cs(int select)
+{
+    (void)select;
+}
+
+/* HW2 Task 2: send one byte, wait until BUSY is 0, return the byte
+ * received. */
+uint8_t spi_transfer(uint8_t byte)
+{
+    (void)byte;
+    return 0;
 }
 
 /* ------------------------------------------------------------------ */

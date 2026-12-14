@@ -7,6 +7,7 @@ RAM_WORDS ?= 1024
 TOPLEVEL = top
 MODULE   = test_fpga_top
 
+# HW2 Task 2: add rtl/periph/spi.sv to this list
 VERILOG_SOURCES = $(TOPLEVEL_DIR)/config/periph.vlt \
                   $(TOPLEVEL_DIR)/config/hipv_pkg.sv \
                   $(TOPLEVEL_DIR)/config/hipv_soc_pkg.sv \
@@ -35,6 +36,7 @@ VERILOG_SOURCES = $(TOPLEVEL_DIR)/config/periph.vlt \
                   $(TOPLEVEL_DIR)/rtl/interconnect/obi_decoder.sv \
                   $(TOPLEVEL_DIR)/rtl/interconnect/obi_arbiter.sv \
                   $(TOPLEVEL_DIR)/rtl/interconnect/obi_xbar.sv \
+                  $(TOPLEVEL_DIR)/rtl/periph/fifo.sv \
                   $(TOPLEVEL_DIR)/rtl/periph/uart_system.sv \
                   $(TOPLEVEL_DIR)/rtl/periph/uarttx.sv \
                   $(TOPLEVEL_DIR)/rtl/periph/uartrx.sv \

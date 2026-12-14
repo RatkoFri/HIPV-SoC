@@ -6,6 +6,7 @@
 #   make APP=hello fpga                # sw, then flatten/sv2v/anvil build with that firmware
 #   make APP=hello program             # flash the board with the existing build (no rebuild)
 #   make APP=hello all                 # sw -> fpga -> program
+#   make APP=hw2/accel all             # same, for a homework 2 program in sw/hw2/
 #   make BOARD=nexys-50t all           # same, targeting the Nexys A7-50T instead of the 100T
 #   make program-nexys100t             # sw -> fpga -> program for the Nexys A7-100T
 #   make program-nexys50t              # sw -> fpga -> program for the Nexys A7-50T
@@ -27,7 +28,8 @@
 #   make docker-shell        # interactive shell, repo at /work
 #   make docker-all APP=blink   # any target, prefixed with docker-
 #
-# APP names a directory under sw/examples/.
+# APP names a directory under sw/examples/, or hw2/<name> for the
+# homework 2 programs in sw/hw2/ (uart_check, spi_check, accel).
 
 APP    ?= blink
 BOARD  ?= nexys-100t
@@ -43,8 +45,13 @@ else
   $(error Unknown CLKGEN '$(CLKGEN)' -- use 1 (clock block) or 0 (no clock block))
 endif
 
-SW_DIR     := sw/examples/$(APP)
-FIRMWARE   := $(SW_DIR)/build/$(APP).hex
+ifneq ($(filter hw2/%,$(APP)),)
+  SW_DIR   := sw/$(APP)
+  FIRMWARE := $(SW_DIR)/build/$(notdir $(APP)).hex
+else
+  SW_DIR   := sw/examples/$(APP)
+  FIRMWARE := $(SW_DIR)/build/$(APP).hex
+endif
 ANVIL_FLOW := scripts/anvil_flow.py
 
 # Anvil target directory and openFPGALoader board name per BOARD, for

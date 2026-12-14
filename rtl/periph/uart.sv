@@ -9,6 +9,8 @@
 //            0x08 TX      write starts transmission
 //            0x0C RX      read pops the received byte
 //            0x10 STATUS  {bit1: rx data available, bit0: tx empty}
+//          HW2 Task 1: the register map grows (new STATUS bits, LEVEL);
+//          update this header when you change it.
 //          Every access takes one cycle: Gnt is always high, Rvalid
 //          follows an accepted request one cycle later.
 // Author:  Ratko Pilipovic
@@ -39,6 +41,7 @@ module uart (input  logic        clk, reset,
   localparam logic [4:0] TXREG  = 5'd2;
   localparam logic [4:0] RXREG  = 5'd3;
   localparam logic [4:0] STATUS = 5'd4;
+  // HW2 Task 1: the LEVEL register (0x14) needs an index here.
 
   logic        Accept, WeQ;
   logic [4:0]  AddrQ;
@@ -79,6 +82,8 @@ module uart (input  logic        clk, reset,
   flopenr #(32) speedreg(.clk(clk), .reset(reset), .en(WrSpeed),
                          .D(MaskedWdata), .Q(Speed));
 
+  // HW2 Task 1: replace this one-word TX buffer by a TX FIFO. A write
+  // that finds it full is dropped and sets the sticky TX_OVERFLOW.
   // TX buffer: loaded by a write, emptied when the transmitter is done
   interface_circuit #(.DATA_WIDTH(32)) txbuf(
     .clock(clk), .reset(reset), .r_input(ObiWdata),
@@ -93,12 +98,18 @@ module uart (input  logic        clk, reset,
   // address-phase cycle cannot replace the byte being read.
   assign RdRx = ObiRvalid & ~WeQ & (AddrQ == RXREG);
 
+  // HW2 Task 1: replace this one-word RX buffer by an RX FIFO. A byte
+  // that arrives while it is full is dropped and sets the sticky
+  // RX_OVERRUN.
   // RX buffer: loaded by the receiver, emptied by a read of RX
   interface_circuit #(.DATA_WIDTH(32)) rxbuf(
     .clock(clk), .reset(reset), .r_input({24'b0, RxByte}),
     .write_req(RxDone), .read_req(RdRx),
     .rx_empty(RxEmpty), .r_out(RxData));
 
+  // HW2 Task 1: the new STATUS bits (TX_FULL, RX_FULL, RX_OVERRUN,
+  // TX_OVERFLOW) and the LEVEL register. STATUS bits 4 and 5 are
+  // cleared by writing 1 to them.
   assign Status = {30'b0, ~RxEmpty, TxEmpty};
 
   always_comb begin
@@ -117,6 +128,9 @@ module uart (input  logic        clk, reset,
   // ---------------------------------------------------------------
   // serial engine
   // ---------------------------------------------------------------
+  // HW2 Task 1: with a TX FIFO, the transmitter starts whenever it is
+  // idle and the FIFO is not empty. Decide whether the delayed
+  // tx_start below is still needed.
   // HIPV FIX: tx_start is delayed by one cycle. The TX buffer and the
   // transmitter FSM's data latch both fire on the write edge, so with
   // tx_start = WrTx the FSM captures the buffer's PRE-write value and

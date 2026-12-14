@@ -27,6 +27,11 @@ void uart_puts(const char *s);      /* no newline translation */
 int  uart_rx_ready(void);
 char uart_getc(void);               /* blocking */
 
+/* ---- SPI master -------------------------------------------------- */
+void    spi_init(uint32_t sclk_hz);        /* set SCLK, deselect */
+void    spi_cs(int select);                /* 1: CSN low, 0: CSN high */
+uint8_t spi_transfer(uint8_t byte);        /* send one byte, return the received one */
+
 /* ---- formatted output (tiny, no libc) ---------------------------- */
 void print_dec(int32_t v);
 void print_udec(uint32_t v);

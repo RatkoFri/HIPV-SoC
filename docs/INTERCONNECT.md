@@ -1,6 +1,6 @@
 # Interconnect — OBI crossbar
 
-The HIPV SoC connects its two masters (instruction fetch, data) to six slaves through a
+The HIPV SoC connects its two masters (instruction fetch, data) to seven slaves through a
 crossbar, so an instruction fetch and a load/store to *different* slaves proceed in the
 same cycles. Only accesses to the same slave are serialised.
 
@@ -38,6 +38,7 @@ Text version:
 | TIMER | `0x2000_1000` | 4 KiB | |
 | GPIO | `0x2000_2000` | 4 KiB | |
 | SEG7 | `0x2000_3000` | 4 KiB | seven-segment display (lab 08) |
+| SPI | `0x2000_4000` | 4 KiB | SPI master (homework 2) |
 
 Regions must be power-of-two sized and naturally aligned: the decoder compares only the
 top address bits: `Addr[31:16]` for the 64 KiB memories and `Addr[31:12]` for the 4 KiB

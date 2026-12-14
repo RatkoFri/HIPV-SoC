@@ -5,6 +5,9 @@ MODULE   = test_uart
 VERILOG_SOURCES = $(TOPLEVEL_DIR)/config/periph.vlt \
                   $(TOPLEVEL_DIR)/rtl/generic/flopenr.sv \
                   $(TOPLEVEL_DIR)/rtl/generic/mux2.sv \
+                  $(TOPLEVEL_DIR)/rtl/generic/adder.sv \
+                  $(TOPLEVEL_DIR)/rtl/generic/counter.sv \
+                  $(TOPLEVEL_DIR)/rtl/periph/fifo.sv \
                   $(TOPLEVEL_DIR)/rtl/periph/uart_system.sv \
                   $(TOPLEVEL_DIR)/rtl/periph/uarttx.sv \
                   $(TOPLEVEL_DIR)/rtl/periph/uartrx.sv \

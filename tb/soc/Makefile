@@ -11,6 +11,7 @@ TOPLEVEL = hipv_soc
 # arbitrary image built from sw/ instead of the built-in assembly program.
 MODULE  ?= test_hipv_soc
 
+# HW2 Task 2: add rtl/periph/spi.sv to this list
 VERILOG_SOURCES = $(TOPLEVEL_DIR)/config/periph.vlt \
                   $(TOPLEVEL_DIR)/config/hipv_pkg.sv \
                   $(TOPLEVEL_DIR)/config/hipv_soc_pkg.sv \
@@ -39,6 +40,7 @@ VERILOG_SOURCES = $(TOPLEVEL_DIR)/config/periph.vlt \
                   $(TOPLEVEL_DIR)/rtl/interconnect/obi_decoder.sv \
                   $(TOPLEVEL_DIR)/rtl/interconnect/obi_arbiter.sv \
                   $(TOPLEVEL_DIR)/rtl/interconnect/obi_xbar.sv \
+                  $(TOPLEVEL_DIR)/rtl/periph/fifo.sv \
                   $(TOPLEVEL_DIR)/rtl/periph/uart_system.sv \
                   $(TOPLEVEL_DIR)/rtl/periph/uarttx.sv \
                   $(TOPLEVEL_DIR)/rtl/periph/uartrx.sv \

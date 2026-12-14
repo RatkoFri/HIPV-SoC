@@ -69,7 +69,7 @@ LDFLAGS = $(ARCH) $(TOOLFLAGS) -nostdlib -nostartfiles -Wl,--gc-sections \
 LDLIBS = -lgcc
 
 BUILD  ?= build
-BSP_SRCS = $(SW_DIR)/bsp/crt0.S $(SW_DIR)/bsp/bsp.c
+BSP_SRCS = $(SW_DIR)/bsp/crt0.S $(SW_DIR)/bsp/bsp.c $(SW_DIR)/bsp/accel.c
 OBJS     = $(addprefix $(BUILD)/,$(notdir $(patsubst %.c,%.o,$(patsubst %.S,%.o,$(SRCS) $(BSP_SRCS)))))
 
 VPATH = $(SW_DIR)/bsp
@@ -121,9 +121,12 @@ dump: $(BUILD)/$(PROG).lst
 RUN_CYCLES ?= 4000000
 # a golden file next to the example turns `make run` into a regression
 EXPECT_FILE ?= $(wildcard expected.txt)
+# RUN_MODULE picks the cocotb test in tb/soc; programs that need the
+# testbench to answer them (serial input, SPI devices) name their own.
+RUN_MODULE ?= test_sw
 run: $(BUILD)/$(PROG).hex
 	$(MAKE) -C $(HIPV_DIR)/tb/soc \
-	    MODULE=test_sw \
+	    MODULE=$(RUN_MODULE) \
 	    INIT_FILE=$(abspath $(BUILD)/$(PROG).hex) \
 	    RAM_ADDR_WIDTH=$(RAM_ADDR_WIDTH) \
 	    SIM_BUILD=$(abspath $(BUILD))/sim \

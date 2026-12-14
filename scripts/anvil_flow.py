@@ -102,6 +102,7 @@ RTL = [
     "rtl/interconnect/obi_arbiter.sv",
     "rtl/interconnect/obi_xbar.sv",
     # peripherals
+    "rtl/periph/fifo.sv",
     "rtl/periph/uart_system.sv",
     "rtl/periph/uarttx.sv",
     "rtl/periph/uartrx.sv",
@@ -110,6 +111,7 @@ RTL = [
     "rtl/periph/gpio.sv",
     "rtl/periph/sevseg_display.sv",
     "rtl/periph/seg7.sv",
+    # HW2 Task 2: add rtl/periph/spi.sv here
     # SoC and board wrapper
     "rtl/top/hipv_soc.sv",
     "fpga/anvil/top.sv",

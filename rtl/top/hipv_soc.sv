@@ -3,9 +3,9 @@
 //
 // Purpose: HIPV SoC top level. Connects the RV32I core's two OBI
 //          masters (instruction fetch, data) through the OBI crossbar
-//          to six slaves: the two windows of the unified dual-port
-//          RAM, the UART, the timer, the GPIO and the seven-segment
-//          display.
+//          to seven slaves: the two windows of the unified dual-port
+//          RAM, the UART, the timer, the GPIO, the seven-segment
+//          display and (homework 2) the SPI master.
 //
 //          Memory is one physical RAM behind two crossbar slaves: the
 //          IMEM window (port A) and the DMEM window (port B) alias the
@@ -40,6 +40,8 @@ module hipv_soc
    // seven-segment display pins (active low)
    output logic [7:0]             SegAnode,
    output logic [6:0]             SegCathode);
+   // HW2 Task 2: the four SPI pins, named SpiSclk, SpiMosi, SpiMiso
+   // and SpiCsn (the testbenches use these names).
 
   // core masters
   logic        ObiIReq, ObiIGnt, ObiIRvalid;
@@ -150,5 +152,21 @@ module hipv_soc
             .ObiRvalid(SRvalid[SLAVE_SEG7]),
             .ObiRdata(SRdata[SLAVE_SEG7*32 +: 32]),
             .SegAnode(SegAnode), .SegCathode(SegCathode));
+
+  // ---------------------------------------------------------------
+  // HW2 Task 2: the SPI master, at slave index SLAVE_SPI.
+  // Until it is connected, the slot is tied off: it accepts every
+  // access and answers it with 0 one cycle later, so a stray access
+  // cannot hang the bus. Replace this block by the spi instance.
+  // ---------------------------------------------------------------
+  /* verilator lint_off UNUSEDSIGNAL */
+  logic SpiSlotUnused;
+  /* verilator lint_on UNUSEDSIGNAL */
+  assign SpiSlotUnused = ^{SAddr[SLAVE_SPI*32 +: 32], SWe[SLAVE_SPI],
+                           SBe[SLAVE_SPI*4 +: 4], SWdata[SLAVE_SPI*32 +: 32]};
+  assign SGnt[SLAVE_SPI]              = 1'b1;
+  assign SRdata[SLAVE_SPI*32 +: 32]   = 32'b0;
+  flopenr #(1) spislot(.clk(clk), .reset(reset), .en(1'b1),
+                       .D(SReq[SLAVE_SPI]), .Q(SRvalid[SLAVE_SPI]));
 
 endmodule

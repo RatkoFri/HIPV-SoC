@@ -38,6 +38,7 @@ module obi_decoder
     SlaveSel[SLAVE_TIMER] = (Addr[31:PERIPH_LSB] == TIMER_BASE[31:PERIPH_LSB]);
     SlaveSel[SLAVE_GPIO]  = (Addr[31:PERIPH_LSB] == GPIO_BASE[31:PERIPH_LSB]);
     SlaveSel[SLAVE_SEG7]  = (Addr[31:PERIPH_LSB] == SEG7_BASE[31:PERIPH_LSB]);
+    SlaveSel[SLAVE_SPI]   = (Addr[31:PERIPH_LSB] == SPI_BASE[31:PERIPH_LSB]);
   end
 
   assign DecErr = ~|SlaveSel;
@@ -49,7 +50,7 @@ module obi_decoder
   end
   if (UART_SIZE  != 32'd1 << PERIPH_LSB || TIMER_SIZE != 32'd1 << PERIPH_LSB ||
       GPIO_SIZE  != 32'd1 << PERIPH_LSB ||
-      SEG7_SIZE  != 32'd1 << PERIPH_LSB) begin : gen_check_periph
+      SEG7_SIZE  != 32'd1 << PERIPH_LSB || SPI_SIZE   != 32'd1 << PERIPH_LSB) begin : gen_check_periph
     $error("peripheral region size does not match PERIPH_LSB");
   end
 

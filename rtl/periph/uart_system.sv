@@ -43,6 +43,9 @@ module uart_system(
 
 endmodule
 
+// HW2 Task 1: interface_circuit is the one-word buffer that uart.sv uses
+// in each direction. The FIFOs replace it. The transmitter's Busy output
+// (left open above) tells you when it is idle.
 module interface_circuit #(
     parameter DATA_WIDTH = 8
 ) (
