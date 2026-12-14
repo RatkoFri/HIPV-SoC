@@ -4,7 +4,7 @@
  * The testbench connects MOSI to MISO, so every byte sent must come
  * back. The program checks the reset values of the registers, sends
  * every byte value at the default and at a fast clock, and checks the
- * BUSY and DONE flags around a transfer.
+ * BUSY and RX_AVAIL flags around a transfer.
  *
  * Every check prints a line ending in PASS or FAIL.
  */
@@ -61,8 +61,9 @@ int main(void)
     uint32_t after = SPI_STATUS;
     spi_cs(0);
     result("BUSY during a transfer", (during & SPI_STATUS_BUSY) != 0u);
-    result("DONE after a transfer", after == SPI_STATUS_DONE);
+    result("RX_AVAIL after a transfer", after == SPI_STATUS_RX_AVAIL);
     result("DATA after a transfer", SPI_DATA == 0xA5u);
+    result("read of DATA clears RX_AVAIL", SPI_STATUS == 0u);
 
     /* ---- every byte value, at two clock speeds ------------------ */
     uint32_t errors = loopback_all();

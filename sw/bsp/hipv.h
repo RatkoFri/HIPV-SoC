@@ -87,7 +87,7 @@
 #define SPI_DATA    REG32(SPI_BASE + 0x08)  /* write: send, read: received */
 #define SPI_STATUS  REG32(SPI_BASE + 0x0C)
 
-#define SPI_STATUS_BUSY  (1u << 0)
-#define SPI_STATUS_DONE  (1u << 1)
+#define SPI_STATUS_BUSY      (1u << 0)  /* transfer running or byte waiting */
+#define SPI_STATUS_RX_AVAIL  (1u << 1)  /* received byte not read yet */
 
 #endif /* HIPV_H */

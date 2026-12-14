@@ -3,13 +3,18 @@
 # Register map:
 #   0x00 DIV     bits 15:0, reset 24; SCLK changes every DIV+1 cycles
 #   0x04 CS      bit 0: 1 drives CSN low
-#   0x08 DATA    write: send bits 7:0 (ignored while BUSY);
-#                read: byte received in the last finished transfer
-#   0x0C STATUS  bit 0 BUSY, bit 1 DONE
+#   0x08 DATA    write: into the one-word TX buffer, sent as soon as
+#                the engine is idle (a waiting byte is replaced);
+#                read: the one-word RX buffer, the byte received in the
+#                last finished transfer; the read clears RX_AVAIL
+#   0x0C STATUS  bit 0 BUSY (transfer running or byte waiting),
+#                bit 1 RX_AVAIL (received byte not read yet)
 # Pins: Sclk, Mosi, Miso, Csn. Mode 0, 8 bits, MSB first.
 #
 # Cycle numbering in the timing tests: cycle 0 is the address phase of
-# the write to DATA. BUSY must be high in cycles 1 ... 16*T, T = DIV+1.
+# the write to DATA. The byte is in the TX buffer in cycle 1 and the
+# transfer runs in cycles 2 ... 16*T+1, T = DIV+1. BUSY is high in
+# cycles 1 ... 16*T+1.
 
 import random
 
@@ -21,7 +26,7 @@ from obi_master import obi_check_protocol, obi_read, obi_write
 from spi_slave import SpiSlave
 
 DIV, CS, DATA, STATUS = 0x00, 0x04, 0x08, 0x0C
-BUSY, DONE = 1 << 0, 1 << 1
+BUSY, RX_AVAIL = 1 << 0, 1 << 1
 DIV_RESET = 24
 
 
@@ -143,7 +148,7 @@ async def test_idle(dut):
     await transfer(dut, 0xFF)
     pins = await sample_pins(dut, 100)
     assert all(s == 0 for s, _ in pins), "SCLK not low after a transfer"
-    assert await obi_read(dut, STATUS) == DONE
+    assert await obi_read(dut, STATUS) == 0, "transfer() read DATA: STATUS must be 0"
 
 
 @cocotb.test()
@@ -176,7 +181,7 @@ async def test_receive(dut):
         got = [await transfer(dut, 0) for _ in data]
         await obi_write(dut, CS, 0)
         assert got == data, f"DIV={div}: received {got}, sent {data}"
-        # DATA keeps the last byte until the next transfer ends
+        # the RX buffer keeps the last byte until the next transfer ends
         assert await obi_read(dut, DATA) == data[-1]
     assert not slave.errors, slave.errors
     slave.stop()
@@ -195,10 +200,11 @@ async def test_clock_period(dut):
         pins = await sampler
         sclk = [s for s, _ in pins]
         mosi = [m for _, m in pins]
-        expect = ([0] * t + [1] * t) * 8 + [0] * 4
+        # samples start in cycle 1, while the byte is in the TX buffer
+        expect = [0] + ([0] * t + [1] * t) * 8 + [0] * 3
         assert sclk == expect, f"DIV={div}: SCLK per cycle {sclk}"
         for bit in range(8):
-            period = mosi[2 * t * bit: 2 * t * (bit + 1)]
+            period = mosi[1 + 2 * t * bit: 1 + 2 * t * (bit + 1)]
             want = (byte >> (7 - bit)) & 1
             assert period == [want] * (2 * t), \
                 f"DIV={div}: bit {7 - bit} on MOSI is {period}, expected {want}"
@@ -207,7 +213,7 @@ async def test_clock_period(dut):
 
 @cocotb.test()
 async def test_busy_timing(dut):
-    """BUSY is high for exactly 16*(DIV+1) cycles; DONE rises as it falls."""
+    """BUSY is high for exactly 16*(DIV+1)+1 cycles; RX_AVAIL rises as it falls."""
     await start(dut)
     for div in (0, 1, 3, 24):
         t = div + 1
@@ -218,19 +224,45 @@ async def test_busy_timing(dut):
         resp = await bus_sequence(dut, [(DATA, 0x3C)] + [(STATUS, None)] * n)
         status = resp[1:]                          # cycles 2, 3, ...
         busy_cycles = [j + 2 for j, s in enumerate(status) if s & BUSY]
-        assert busy_cycles == list(range(2, 16 * t + 1)), \
+        assert busy_cycles == list(range(2, 16 * t + 2)), \
             f"DIV={div}: BUSY in cycles {busy_cycles[:3]}...{busy_cycles[-3:]}, " \
-            f"expected 2...{16 * t} (and cycle 1, the write's response)"
+            f"expected 2...{16 * t + 1} (and cycle 1, the write's response)"
         for j, s in enumerate(status):
             cycle = j + 2
-            want_done = cycle > 16 * t
-            assert bool(s & DONE) == want_done, \
-                f"DIV={div}: DONE={bool(s & DONE)} in cycle {cycle}"
+            want_avail = cycle > 16 * t + 1
+            assert bool(s & RX_AVAIL) == want_avail, \
+                f"DIV={div}: RX_AVAIL={bool(s & RX_AVAIL)} in cycle {cycle}"
+        await obi_read(dut, DATA)
+
+
+@cocotb.test()
+async def test_rx_buffer(dut):
+    """RX_AVAIL is set by a finished transfer and cleared only by a read of DATA."""
+    await start(dut)
+    slave = new_slave(dut)
+    await obi_write(dut, DIV, 1)
+    slave.tx_queue.extend([0x5A, 0xC6])
+    await obi_write(dut, CS, 1)
+    await obi_write(dut, DATA, 0x00)
+    await wait_idle(dut)
+    for _ in range(3):                    # reading STATUS changes nothing
+        assert await obi_read(dut, STATUS) == RX_AVAIL
+    assert await obi_read(dut, DATA) == 0x5A
+    assert await obi_read(dut, STATUS) == 0, "a read of DATA did not clear RX_AVAIL"
+    assert await obi_read(dut, DATA) == 0x5A, "the buffer keeps the last byte"
+    # a byte that is not read is replaced by the next one
+    await obi_write(dut, DATA, 0x00)
+    await wait_idle(dut)
+    assert await obi_read(dut, STATUS) == RX_AVAIL
+    await obi_write(dut, CS, 0)
+    assert await obi_read(dut, DATA) == 0xC6
+    assert not slave.errors, slave.errors
+    slave.stop()
 
 
 @cocotb.test()
 async def test_write_while_busy(dut):
-    """A write to DATA during a transfer, even in its last cycle, does nothing."""
+    """A write during a transfer waits in the TX buffer; a later write replaces it."""
     await start(dut)
     await obi_write(dut, CS, 1)
     slave = new_slave(dut)
@@ -238,30 +270,31 @@ async def test_write_while_busy(dut):
         t = div + 1
         await obi_write(dut, DIV, div)
         slave.received.clear()
-        # writes in cycle 1, in the middle and in the last busy cycle
+        # writes in cycle 1 (as the engine takes 0xA5), in the middle
+        # and in the last cycle of the transfer: only the last is sent
         reqs = [(DATA, 0xA5)] + [(STATUS, None)] * (16 * t + 2)
         reqs[1] = (DATA, 0x11)
         reqs[8 * t] = (DATA, 0x22)
-        reqs[16 * t] = (DATA, 0x33)
+        reqs[16 * t + 1] = (DATA, 0x33)
         sampler = cocotb.start_soon(sample_pins(dut, 16 * t + 2))
         await bus_sequence(dut, reqs)
         pins = await sampler
-        await ClockCycles(dut.clk, 40)
-        assert slave.received == [0xA5], \
+        await wait_idle(dut)
+        assert slave.received == [0xA5, 0x33], \
             f"DIV={div}: slave received {[hex(b) for b in slave.received]}"
-        assert await obi_read(dut, STATUS) == DONE, "a second transfer started"
         mosi = [m for _, m in pins]
         for bit in range(8):
             want = (0xA5 >> (7 - bit)) & 1
-            assert mosi[2 * t * bit: 2 * t * (bit + 1)] == [want] * (2 * t), \
+            assert mosi[1 + 2 * t * bit: 1 + 2 * t * (bit + 1)] == [want] * (2 * t), \
                 f"DIV={div}: MOSI changed by a write during the transfer"
+        await obi_read(dut, DATA)
     await obi_write(dut, CS, 0)
     slave.stop()
 
 
 @cocotb.test()
 async def test_back_to_back(dut):
-    """A write in the first idle cycle after BUSY falls starts the next transfer."""
+    """A byte written during a transfer starts one idle cycle after it ends."""
     await start(dut)
     slave = new_slave(dut)
     for div in (0, 1, 4):
@@ -270,24 +303,26 @@ async def test_back_to_back(dut):
         slave.received.clear()
         slave.tx_queue.extend([0x81, 0x7E])
         await obi_write(dut, CS, 1)
-        reqs = [(DATA, 0xC3)] + [(STATUS, None)] * (16 * t) + [(DATA, 0x3C)]
-        reqs += [(STATUS, None)] * (16 * t + 2)
+        reqs = [(DATA, 0xC3), (STATUS, None), (DATA, 0x3C)]
+        reqs += [(STATUS, None)] * (32 * t + 4)
         sampler = cocotb.start_soon(sample_pins(dut, 32 * t + 4))
         resp = await bus_sequence(dut, reqs)
         pins = await sampler
-        # second write in cycle 16T+1: BUSY again from cycle 16T+2
-        second = 16 * t + 1
-        status = resp[second + 1:]
-        busy = [j + second + 2 for j, s in enumerate(status) if s & BUSY]
-        assert busy == list(range(second + 2, second + 16 * t + 1)), \
-            f"DIV={div}: second transfer BUSY in cycles {busy[:3]}...{busy[-3:]}"
-        # SCLK from cycle 1: a transfer, one idle cycle, the next transfer
+        # BUSY without a gap: first transfer, the waiting byte, second.
+        # Request j answers in cycle j+1; only the STATUS reads count.
+        reads = [(j + 1, s) for j, s in enumerate(resp) if reqs[j][1] is None]
+        busy = [c for c, s in reads if s & BUSY]
+        assert busy == [c for c, _ in reads if c <= 32 * t + 2], \
+            f"DIV={div}: BUSY in cycles {busy[:3]}...{busy[-3:]}"
+        # SCLK from cycle 1: the byte in the TX buffer, a transfer, one
+        # idle cycle, the next transfer
         one = ([0] * t + [1] * t) * 8
         sclk = [s for s, _ in pins]
-        assert sclk[:32 * t + 2] == one + [0] + one + [0], f"DIV={div}: SCLK {sclk}"
+        assert sclk[:32 * t + 3] == [0] + one + [0] + one + [0], f"DIV={div}: SCLK {sclk}"
         await wait_idle(dut)
         assert slave.received == [0xC3, 0x3C], \
             f"DIV={div}: slave received {[hex(b) for b in slave.received]}"
+        # the first received byte was not read, so the second replaced it
         assert await obi_read(dut, DATA) == 0x7E
         await obi_write(dut, CS, 0)
     slave.stop()
