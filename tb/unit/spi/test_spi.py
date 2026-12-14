@@ -168,7 +168,7 @@ async def test_receive(dut):
     await start(dut)
     rng = random.Random(7)
     slave = new_slave(dut)
-    for div in (2, 3, 7, DIV_RESET):
+    for div in (0, 1, 2, 3, 7, DIV_RESET):
         await obi_write(dut, DIV, div)
         data = [rng.getrandbits(8) for _ in range(32)]
         slave.tx_queue.extend(data)       # the slave sends them from CSN low
@@ -288,8 +288,7 @@ async def test_back_to_back(dut):
         await wait_idle(dut)
         assert slave.received == [0xC3, 0x3C], \
             f"DIV={div}: slave received {[hex(b) for b in slave.received]}"
-        if div >= 2:        # MISO is synchronized: valid for DIV >= 2
-            assert await obi_read(dut, DATA) == 0x7E
+        assert await obi_read(dut, DATA) == 0x7E
         await obi_write(dut, CS, 0)
     slave.stop()
 
@@ -301,7 +300,7 @@ async def test_async_miso(dut):
     rng = random.Random(11)
     for delay in (0.3, 3.7, 6.1, 9.9):
         slave = new_slave(dut, miso_delay=delay)
-        for div in (2, 5, DIV_RESET):
+        for div in (0, 1, 2, 5, DIV_RESET):
             await obi_write(dut, DIV, div)
             data = [rng.getrandbits(8) for _ in range(16)]
             slave.tx_queue.extend(data)

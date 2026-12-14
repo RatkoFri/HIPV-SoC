@@ -27,7 +27,7 @@ REQUIRED = [
     "DONE after a transfer: PASS",
     "DATA after a transfer: PASS",
     "loopback at 1 MHz: PASS",
-    "loopback at DIV 2: PASS",
+    "loopback at DIV 0: PASS",
     "spi_check: PASS",
 ]
 

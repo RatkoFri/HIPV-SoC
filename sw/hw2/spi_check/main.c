@@ -71,12 +71,12 @@ int main(void)
     uart_puts(" errors\n");
     result("loopback at 1 MHz", errors == 0u);
 
-    SPI_DIV = 2u;                               /* fastest valid with the synchronizer */
+    SPI_DIV = 0u;                               /* fastest SCLK: f_clk / 2 */
     errors = loopback_all();
-    uart_puts("loopback at DIV 2: ");
+    uart_puts("loopback at DIV 0: ");
     print_udec(errors);
     uart_puts(" errors\n");
-    result("loopback at DIV 2", errors == 0u);
+    result("loopback at DIV 0", errors == 0u);
 
     uart_puts(failures ? "spi_check: FAIL\n" : "spi_check: PASS\n");
     return 0;
