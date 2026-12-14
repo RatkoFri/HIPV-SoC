@@ -108,6 +108,8 @@ RTL = [
     "rtl/periph/uart.sv",
     "rtl/periph/timer.sv",
     "rtl/periph/gpio.sv",
+    "rtl/periph/sevseg_display.sv",
+    "rtl/periph/seg7.sv",
     # SoC and board wrapper
     "rtl/top/hipv_soc.sv",
     "fpga/anvil/top.sv",

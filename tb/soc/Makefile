@@ -45,6 +45,8 @@ VERILOG_SOURCES = $(TOPLEVEL_DIR)/config/periph.vlt \
                   $(TOPLEVEL_DIR)/rtl/periph/uart.sv \
                   $(TOPLEVEL_DIR)/rtl/periph/timer.sv \
                   $(TOPLEVEL_DIR)/rtl/periph/gpio.sv \
+                  $(TOPLEVEL_DIR)/rtl/periph/sevseg_display.sv \
+                  $(TOPLEVEL_DIR)/rtl/periph/seg7.sv \
                   $(TOPLEVEL_DIR)/rtl/top/hipv_soc.sv
 
 # 1 KiB of RAM keeps elaboration fast for the built-in program; C

@@ -3,8 +3,9 @@
 //
 // Purpose: HIPV SoC top level. Connects the RV32I core's two OBI
 //          masters (instruction fetch, data) through the OBI crossbar
-//          to five slaves: the two windows of the unified dual-port
-//          RAM, the UART, the timer and the GPIO.
+//          to six slaves: the two windows of the unified dual-port
+//          RAM, the UART, the timer, the GPIO and the seven-segment
+//          display.
 //
 //          Memory is one physical RAM behind two crossbar slaves: the
 //          IMEM window (port A) and the DMEM window (port B) alias the
@@ -35,7 +36,10 @@ module hipv_soc
    input  logic [GPIO_WIDTH-1:0]  GpioIn,
    output logic [GPIO_WIDTH-1:0]  GpioOut,
    // timer compare match (future machine-timer interrupt)
-   output logic                   TimerOverflow);
+   output logic                   TimerOverflow,
+   // seven-segment display pins (active low)
+   output logic [7:0]             SegAnode,
+   output logic [6:0]             SegCathode);
 
   // core masters
   logic        ObiIReq, ObiIGnt, ObiIRvalid;
@@ -137,5 +141,14 @@ module hipv_soc
     .ObiBe(SBe[SLAVE_GPIO*4 +: 4]), .ObiWdata(SWdata[SLAVE_GPIO*32 +: 32]),
     .ObiRvalid(SRvalid[SLAVE_GPIO]), .ObiRdata(SRdata[SLAVE_GPIO*32 +: 32]),
     .GpioIn(GpioIn), .GpioOut(GpioOut));
+
+  seg7 seg7(.clk(clk), .reset(reset),
+            .ObiReq(SReq[SLAVE_SEG7]), .ObiGnt(SGnt[SLAVE_SEG7]),
+            .ObiAddr(SAddr[SLAVE_SEG7*32 +: 32]), .ObiWe(SWe[SLAVE_SEG7]),
+            .ObiBe(SBe[SLAVE_SEG7*4 +: 4]),
+            .ObiWdata(SWdata[SLAVE_SEG7*32 +: 32]),
+            .ObiRvalid(SRvalid[SLAVE_SEG7]),
+            .ObiRdata(SRdata[SLAVE_SEG7*32 +: 32]),
+            .SegAnode(SegAnode), .SegCathode(SegCathode));
 
 endmodule

@@ -21,12 +21,13 @@ package hipv_soc_pkg;
   localparam int unsigned MASTER_I    = 1;  // instruction fetch unit
 
   // crossbar slaves
-  localparam int unsigned NUM_SLAVES = 5;
+  localparam int unsigned NUM_SLAVES = 6;
   localparam int unsigned SLAVE_IMEM  = 0;
   localparam int unsigned SLAVE_DMEM  = 1;
   localparam int unsigned SLAVE_UART  = 2;
   localparam int unsigned SLAVE_TIMER = 3;
   localparam int unsigned SLAVE_GPIO  = 4;
+  localparam int unsigned SLAVE_SEG7  = 5;
 
   // address map: BASE is the first address, SIZE the region size in
   // bytes. Regions must be power-of-two sized and naturally aligned so
@@ -43,6 +44,8 @@ package hipv_soc_pkg;
   localparam logic [31:0] TIMER_SIZE = 32'h0000_1000;  // 4 KiB
   localparam logic [31:0] GPIO_BASE  = 32'h2000_2000;
   localparam logic [31:0] GPIO_SIZE  = 32'h0000_1000;  // 4 KiB
+  localparam logic [31:0] SEG7_BASE  = 32'h2000_3000;
+  localparam logic [31:0] SEG7_SIZE  = 32'h0000_1000;  // 4 KiB
 
 endpackage
 /* verilator lint_on UNUSEDPARAM */

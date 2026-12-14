@@ -15,6 +15,7 @@
 //            - maps GPIO to the LEDs and slide switches
 //            - maps the UART to the USB-serial bridge
 //            - shows the timer compare match on the top LED
+//            - drives the seven-segment display
 //
 //          Deliberately free of package imports and type parameters:
 //          Anvil converts project sources with sv2v, and this file is
@@ -31,7 +32,9 @@ module top #(parameter RAM_ADDR_WIDTH = 14,          // 2^14 words = 64 KiB
             input  logic       uart_rx,      // from the USB-serial TXD
             input  logic [7:0] sw,           // slide switches -> GPIO in
             output logic [7:0] led,          // LEDs <- GPIO out
-            output logic       led_timer);   // timer compare match
+            output logic       led_timer,    // timer compare match
+            output logic [7:0] an,           // display digit select, active low
+            output logic [6:0] seg);         // display segments, active low
 
   // ---------------------------------------------------------------
   // SoC clock
@@ -100,6 +103,7 @@ module top #(parameter RAM_ADDR_WIDTH = 14,          // 2^14 words = 64 KiB
     soc(.clk(SocClk), .reset(SocReset),
         .Tx(uart_tx), .Rx(uart_rx),
         .GpioIn(sw), .GpioOut(led),
-        .TimerOverflow(led_timer));
+        .TimerOverflow(led_timer),
+        .SegAnode(an), .SegCathode(seg));
 
 endmodule

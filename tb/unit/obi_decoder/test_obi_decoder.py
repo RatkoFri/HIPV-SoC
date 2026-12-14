@@ -52,7 +52,7 @@ async def test_unmapped(dut):
     holes = [0x0001_0000,   # just past IMEM
              0x0FFF_FFFC,   # below DMEM
              0x1001_0000,   # just past DMEM
-             0x2000_3000,   # just past GPIO
+             0x2000_4000,   # just past SEG7
              0xFFFF_FFFC]   # top of memory
     for addr in holes:
         sel, err = await decode(dut, addr)

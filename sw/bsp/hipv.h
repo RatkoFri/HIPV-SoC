@@ -20,6 +20,7 @@
 #define UART_BASE   0x20000000u
 #define TIMER_BASE  0x20001000u
 #define GPIO_BASE   0x20002000u
+#define SEG7_BASE   0x20003000u
 
 /*
  * The two memory windows alias one physical RAM (docs/MEMORY.md), so an
