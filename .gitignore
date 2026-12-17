@@ -20,3 +20,11 @@ CLAUDE.md
 06_lab/
 06_lab.zip
 obi_toy.zip
+P07*
+*.o
+*.bin
+*.lst
+*.map
+*.elf
+*.hex
+*.ron
